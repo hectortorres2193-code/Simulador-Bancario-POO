@@ -153,7 +153,6 @@ private void cerrarPorInactividad() {
 
         jbEnt.setBackground(new java.awt.Color(51, 51, 51));
         jbEnt.setFont(new java.awt.Font("Baskerville Old Face", 1, 36)); // NOI18N
-        jbEnt.setForeground(new java.awt.Color(0, 0, 0));
         jbEnt.setText("Ingresar");
         jbEnt.addActionListener(this::jbEntActionPerformed);
         jbEnt.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -233,7 +232,6 @@ private void cerrarPorInactividad() {
 
         jbSalir.setBackground(new java.awt.Color(204, 204, 204));
         jbSalir.setFont(new java.awt.Font("Baskerville Old Face", 1, 24)); // NOI18N
-        jbSalir.setForeground(new java.awt.Color(0, 0, 0));
         jbSalir.setText("SALIR");
         jbSalir.addActionListener(this::jbSalirActionPerformed);
 
@@ -242,7 +240,7 @@ private void cerrarPorInactividad() {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap(619, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -253,18 +251,17 @@ private void cerrarPorInactividad() {
                         .addGap(532, 532, 532))
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                         .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(417, 417, 417))))
-            .addGroup(layout.createSequentialGroup()
-                .addGap(1385, 1385, 1385)
-                .addComponent(jbSalir, javax.swing.GroupLayout.PREFERRED_SIZE, 144, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(33, 33, 33))
+                        .addGap(417, 417, 417))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                        .addComponent(jbSalir, javax.swing.GroupLayout.PREFERRED_SIZE, 144, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addContainerGap())))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                .addContainerGap(24, Short.MAX_VALUE)
+                .addContainerGap(19, Short.MAX_VALUE)
                 .addComponent(jbSalir, javax.swing.GroupLayout.PREFERRED_SIZE, 57, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(1, 1, 1)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jLabel7)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jLabel8)

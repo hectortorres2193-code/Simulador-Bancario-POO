@@ -341,14 +341,59 @@ public class Prestamos extends javax.swing.JFrame {
 
     // Solo muestra el resultado, la amortización la calcula el controller
     private void jbCalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jbCalActionPerformed
-       
+    // Obtiene la lista de cuotas calculadas por la librería de amortización
+        List<CuotaAmortizacion> tabla = controller.simularPrestamo(
+                BigDecimal.valueOf(jSliderMonto.getValue()), plazoSeleccionado);
 
-    // Estos son los 4 del panel derecho:
-     jlTabla.setText("<html>" + controller.simularPrestamo(BigDecimal.valueOf(jSliderMonto.getValue()), plazoSeleccionado)
-            .stream()
-            .map(Object::toString)
-            .collect(java.util.stream.Collectors.joining("<br>")) + "</html>");
-    
+        StringBuilder html = new StringBuilder();
+
+        if (tabla.size() <= 12) {
+            // Para 6 o 12 meses: muestra una sola tabla vertical (cabe completa sin mover los botones)
+            html.append("<html><table cellpadding='3' cellspacing='8' style='color:white; font-size:12px;'>");
+            html.append("<tr><th>Mes</th><th>Cuota</th><th>Interés</th><th>Capital</th><th>Saldo</th></tr>");
+
+            for (CuotaAmortizacion c : tabla) {
+                html.append("<tr>")
+                    .append("<td align='center'>").append(c.getNumero()).append("</td>")
+                    .append("<td align='right'>$").append(c.getCuota()).append("</td>")
+                    .append("<td align='right'>$").append(c.getInteres()).append("</td>")
+                    .append("<td align='right'>$").append(c.getCapital()).append("</td>")
+                    .append("<td align='right'>$").append(c.getSaldoRestante()).append("</td>")
+                    .append("</tr>");
+            }
+            html.append("</table></html>");
+        } else {
+            // Para 24 meses: divide en 2 columnas de 12 filas lado a lado para mantener exactamente el mismo alto
+            html.append("<html><table cellpadding='2' cellspacing='4' style='color:white; font-size:9px;'>");
+            html.append("<tr>")
+                .append("<th>Mes</th><th>Cuota</th><th>Interés</th><th>Capital</th><th>Saldo</th>")
+                .append("<th>&nbsp;|&nbsp;</th>")
+                .append("<th>Mes</th><th>Cuota</th><th>Interés</th><th>Capital</th><th>Saldo</th>")
+                .append("</tr>");
+
+            for (int i = 0; i < 12; i++) {
+                CuotaAmortizacion c1 = tabla.get(i);
+                CuotaAmortizacion c2 = tabla.get(i + 12);
+
+                html.append("<tr>")
+                    .append("<td align='center'>").append(c1.getNumero()).append("</td>")
+                    .append("<td align='right'>$").append(c1.getCuota()).append("</td>")
+                    .append("<td align='right'>$").append(c1.getInteres()).append("</td>")
+                    .append("<td align='right'>$").append(c1.getCapital()).append("</td>")
+                    .append("<td align='right'>$").append(c1.getSaldoRestante()).append("</td>")
+                    .append("<td align='center'>|</td>")
+                    .append("<td align='center'>").append(c2.getNumero()).append("</td>")
+                    .append("<td align='right'>$").append(c2.getCuota()).append("</td>")
+                    .append("<td align='right'>$").append(c2.getInteres()).append("</td>")
+                    .append("<td align='right'>$").append(c2.getCapital()).append("</td>")
+                    .append("<td align='right'>$").append(c2.getSaldoRestante()).append("</td>")
+                    .append("</tr>");
+            }
+            html.append("</table></html>");
+        }
+
+        // Actualiza la tabla en pantalla
+        jlTabla.setText(html.toString());
     }//GEN-LAST:event_jbCalActionPerformed
 
     private void jb12ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jb12ActionPerformed

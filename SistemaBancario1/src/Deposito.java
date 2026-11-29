@@ -568,26 +568,32 @@ public class Deposito extends javax.swing.JFrame {
     }//GEN-LAST:event_btRegreActionPerformed
 
     private void jlPaAncestorAdded(javax.swing.event.AncestorEvent evt) {//GEN-FIRST:event_jlPaAncestorAdded
-        // TODO add your handling code here:
+     // Obtiene la lista de préstamos activos del cliente actual
         var prestamos = controller.getPrestamosActivos();
 
         if (prestamos.isEmpty()) {
-              jlPa.setText("No tienes préstamos activos");
+            jlPa.setText("No tienes préstamos activos");
         } else {
-         String texto = "<html>";
+            // Ajusta el tamaño de fuente si hay más de un préstamo para que no se corte el texto
+            String estilo = (prestamos.size() > 1) ? "style='font-size:13px;'" : "style='font-size:16px;'";
+            StringBuilder texto = new StringBuilder("<html><div " + estilo + ">");
 
-        for (var p : prestamos) {
-            int plazo = p.getPlazoMeses();
-            BigDecimal pagoMensual = controller.simularPrestamo(p.getMontoOriginal(), plazo).get(0).getCuota();
+            int num = 1;
+            for (var p : prestamos) {
+                int plazo = p.getPlazoMeses();
+                BigDecimal pagoMensual = controller.simularPrestamo(p.getMontoOriginal(), plazo).get(0).getCuota();
 
-            texto += "Préstamo activo: " + p.isActivo() + "<br>" +
-                     "Plazo: " + plazo + " meses<br>" +
-                     "Pago mensual: $" + pagoMensual + "<br><br>";
+                // Muestra cada préstamo de forma compacta y clara
+                texto.append("<b>Préstamo #").append(num++).append(":</b> Activo (")
+                     .append(p.isActivo() ? "Sí" : "No").append(") | ")
+                     .append("Plazo: ").append(plazo).append(" meses | ")
+                     .append("Pago mensual: $").append(pagoMensual)
+                     .append("<br>");
+            }
+
+            texto.append("</div></html>");
+            jlPa.setText(texto.toString());
         }
-
-        texto += "</html>";
-        jlPa.setText(texto);
-    }
     }//GEN-LAST:event_jlPaAncestorAdded
 
     private void bt0ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_bt0ActionPerformed
