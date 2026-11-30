@@ -14,8 +14,8 @@ autonumber "<b>0"
 
 actor "Cliente" as U
 
-box "VISTA" #FDE3E3
-  participant "PrestamoView" as V
+box "VISTA (SistemaBancario1)" #FDE3E3
+  participant "Prestamos" as V
 end box
 box "CONTROLADOR" #F1E4F7
   participant "PrestamoController" as C

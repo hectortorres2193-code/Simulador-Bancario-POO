@@ -228,59 +228,41 @@ package "banco-app  (com.banco.app)\nAPLICACIÓN" as PkgApp #FAFAFA {
       +guardarAlCerrar() : boolean
     }
   }
+}
 
-  ' ---------------- VISTA ----------------
-  package "view  (Vista - Swing)" as PkgView #FDE3E3 {
-    class VentanaPrincipal {
-      -layout : CardLayout
-      -contenedor : JPanel
-      -persistenciaController : PersistenciaController
-      +VentanaPrincipal(persistenciaController : PersistenciaController)
-      +mostrarPantalla(nombre : String) : void
-      -configurarCierre() : void
-    }
-    class LoginView {
-      -txtUsuario : JTextField
-      -txtPassword : JPasswordField
-      -btnIngresar : JButton
-      -loginController : LoginController
-      +LoginView(loginController : LoginController)
-      +mostrarError(mensaje : String) : void
-    }
-    class DashboardView {
-      -lblNombre : JLabel
-      -lblSaldo : JLabel
-      -tablaTransacciones : JTable
-      -btnCaja : JButton
-      -btnPrestamo : JButton
-      -btnGuardar : JButton
-      -cuentaController : CuentaController
-      -persistenciaController : PersistenciaController
-      +refrescar() : void
-    }
-    class CajaView {
-      -txtMonto : JTextField
-      -btnDepositar : JButton
-      -btnRetirar : JButton
-      -cuentaController : CuentaController
-      +limpiarCampos() : void
-    }
-    class PrestamoView {
-      -txtMonto : JTextField
-      -spnPlazo : JSpinner
-      -tablaAmortizacion : JTable
-      -btnSimular : JButton
-      -btnAceptarPrestamo : JButton
-      -prestamoController : PrestamoController
-      +mostrarTabla(cuotas : List<CuotaAmortizacion>) : void
-    }
-    class GerenteView {
-      -tablaClientes : JTable
-      -tablaPrestamos : JTable
-      -btnRegistrarPago : JButton
-      -gerenteController : GerenteController
-      +refrescar() : void
-    }
+' ============================================================
+' INTERFAZ GRÁFICA (SistemaBancario1 - default package)
+' ============================================================
+package "SistemaBancario1  (default package)\nVISTA (Swing)" as PkgView #FDE3E3 {
+  class Inicio {
+    +Inicio()
+    +main(args : String[]) : void
+  }
+  class Login {
+    +Login()
+    +main(args : String[]) : void
+  }
+  class SecionIniciada {
+    -cuentaController : CuentaController
+    -jlNombre : JLabel
+    -jlSaldo : JLabel
+    -jlMov : JLabel
+    +SecionIniciada()
+  }
+  class Deposito {
+    -repositorio : CsvRepositorio
+    -cuentaController : CuentaController
+    -prestamoController : PrestamoController
+    -jMenu : JTabbedPane
+    +Deposito()
+  }
+  class Prestamos {
+    +Prestamos()
+    +main(args : String[]) : void
+  }
+  class Admin {
+    +Admin()
+    +main(args : String[]) : void
   }
 }
 
@@ -329,33 +311,34 @@ PrestamoController --> RepositorioDatos
 GerenteController --> RepositorioDatos
 PersistenciaController --> RepositorioDatos
 
-' --- Vistas ---
-VentanaPrincipal *-- LoginView
-VentanaPrincipal *-- DashboardView
-VentanaPrincipal *-- CajaView
-VentanaPrincipal *-- PrestamoView
-VentanaPrincipal *-- GerenteView
-VentanaPrincipal --> PersistenciaController
-LoginView --> LoginController
-DashboardView --> CuentaController
-DashboardView --> PersistenciaController
-CajaView --> CuentaController
-PrestamoView --> PrestamoController
-GerenteView --> GerenteController
-JFrame <|-- VentanaPrincipal
-JPanel <|-- LoginView
-JPanel <|-- DashboardView
-JPanel <|-- CajaView
-JPanel <|-- PrestamoView
-JPanel <|-- GerenteView
+' --- Vistas (SistemaBancario1) ---
+Inicio ..> Login : <<abre>>
+Login ..> SecionIniciada : <<abre>>
+Login ..> Admin : <<abre>>
+SecionIniciada ..> Deposito : <<abre>>
+SecionIniciada ..> Prestamos : <<abre>>
+SecionIniciada ..> Login : <<cierra sesion>>
+Deposito ..> SecionIniciada : <<regresa>>
+Prestamos ..> SecionIniciada : <<regresa>>
 
-' --- Lectura de datos por la vista (solo mostrar) ---
-PrestamoView ..> CuotaAmortizacion : <<muestra>>
-DashboardView ..> Transaccion : <<muestra>>
-GerenteView ..> Prestamo : <<muestra>>
+SecionIniciada --> CuentaController
+Deposito --> CuentaController
+Deposito --> PrestamoController
+Deposito --> CsvRepositorio
+
+JFrame <|-- Inicio
+JFrame <|-- Login
+JFrame <|-- SecionIniciada
+JFrame <|-- Deposito
+JFrame <|-- Prestamos
+JFrame <|-- Admin
+
+' --- Lectura de datos por la vista ---
+Prestamos ..> CuotaAmortizacion : <<muestra>>
+SecionIniciada ..> Transaccion : <<muestra>>
+Admin ..> Prestamo : <<muestra>>
 
 ' --- Main ---
-Main ..> VentanaPrincipal : <<crea>>
 Main ..> CsvRepositorio : <<crea>>
 
 @enduml

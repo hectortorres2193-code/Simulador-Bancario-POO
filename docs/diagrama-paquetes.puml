@@ -1,5 +1,5 @@
 @startuml diagrama-paquetes
-title Diagrama de paquetes - MVC + Capa de datos + Librería externa
+title Diagrama de paquetes - MVC + Capa de datos + Librería externa + Interfaz
 
 left to right direction
 skinparam shadowing false
@@ -18,14 +18,14 @@ rectangle "banco-app.jar   (APLICACIÓN)" as App #FAFAFA {
 
   rectangle "**com.banco.app**  (raíz)\n\nMain" as Raiz #EFEFEF
 
-  rectangle "**com.banco.app.view**\nVISTA (Swing)\n\nVentanaPrincipal · LoginView\nDashboardView · CajaView\nPrestamoView · GerenteView" as View #FDE3E3
-
   rectangle "**com.banco.app.controller**\nCONTROLADOR\n\nLoginController · CuentaController\nPrestamoController · GerenteController\nPersistenciaController" as Ctrl #F1E4F7
 
   rectangle "**com.banco.app.model**\nMODELO (lógica de negocio)\n\nUsuario · Cliente · Gerente · Cuenta\nTransaccion · Prestamo · Rol\nTipoTransaccion · EstadoPrestamo\nSaldoInsuficienteException" as Model #FFF3D6
 
   rectangle "**com.banco.app.data**\nCAPA DE DATOS\n\nBancoContext «Singleton»\nRepositorioDatos «interface»\nCsvRepositorio" as Data #E3EEFB
 }
+
+rectangle "**SistemaBancario1**   VISTA (Swing - default package)\n\nInicio · Login · SecionIniciada\nDeposito · Prestamos · Admin" as View #FDE3E3
 
 rectangle "**amortizacion-lib.jar**   LIBRERÍA PROPIA\ncom.banco.amortizacion\n\nCalculadoraAmortizacion\nCuotaAmortizacion" as Lib #E3F2E1
 
@@ -34,15 +34,15 @@ rectangle "**javax.swing**  (JDK)\n\nJFrame · JPanel" as Swing #EEEEEE
 rectangle "**Archivos .csv**\n\nusuarios.csv · cuentas.csv\ntransacciones.csv · prestamos.csv" as Csv #FFFFFF
 
 ' ---------- Dependencias entre paquetes ----------
-Raiz --> View : <<crea>>
-View --> Ctrl : notifica eventos
+View --> Ctrl : invoca controladores
 View --> Swing : <<extends>>
 Ctrl --> Model : manipula
 Ctrl --> Data : usa
 Data --> Model : lee / escribe
 Ctrl --> Lib : <<import .jar>>
-View ..> Lib : <<solo lectura>>
-View ..> Model : <<solo lectura>>
+View ..> Lib : <<usa>>
+View ..> Model : <<consulta>>
+View ..> Data : <<BancoContext / CsvRepositorio>>
 Data --> Csv : lee / escribe
 
 note right of Lib
@@ -52,9 +52,8 @@ note right of Lib
 end note
 
 note bottom of Raiz
-  Main crea el repositorio, los
-  controladores y la ventana
-  (inyección de dependencias).
+  Las pantallas Swing residen en
+  SistemaBancario1 e inician en Inicio.
 end note
 
 

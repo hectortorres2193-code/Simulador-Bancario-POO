@@ -468,7 +468,7 @@ public class Deposito extends javax.swing.JFrame {
     }//GEN-LAST:event_bt500ActionPerformed
 
     private void btConActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btConActionPerformed
-        // TODO add your handling code here:
+    // TODO add your handling code here:
     try {
     int pestaña = jMenu.getSelectedIndex();
 
@@ -485,9 +485,11 @@ public class Deposito extends javax.swing.JFrame {
 
     if (pestaña == 0) {
         cuentaController.retirar(monto);
+        new com.banco.app.controller.PersistenciaController(repositorio).guardarAlCerrar(); // <-- AGREGA ESTA LÍNEA
         JOptionPane.showMessageDialog(this, "Retiro realizado con éxito.");
     } else {
         cuentaController.depositar(monto);
+        new com.banco.app.controller.PersistenciaController(repositorio).guardarAlCerrar(); // <-- AGREGA ESTA LÍNEA
         JOptionPane.showMessageDialog(this, "Depósito realizado con éxito.");
     }
 
@@ -499,6 +501,7 @@ public class Deposito extends javax.swing.JFrame {
     } catch (NumberFormatException e) {
          JOptionPane.showMessageDialog(this, "Monto no válido.", "Error", JOptionPane.ERROR_MESSAGE);
  
+    
     }//GEN-LAST:event_btConActionPerformed
     }
     

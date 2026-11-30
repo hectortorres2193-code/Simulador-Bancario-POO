@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visor UML — Simulador de Sistema Bancario y Créditos</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #475569;
+      --canvas-bg: #1e293b;
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --border: #cbd5e1;
+      --canvas-bg: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 1.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand h1 { font-size: 1rem; font-weight: 700; }
+    .brand span { font-size: 0.78rem; color: var(--muted); }
+    .tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.42rem 0.85rem;
+      border-radius: 0.45rem;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+    .controls { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+    .ctrl-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.38rem 0.65rem;
+      border-radius: 0.4rem;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); }
+    .zoom-label {
+      min-width: 3.3rem;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      flex: 1;
+      position: relative;
+      background: var(--canvas-bg);
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+    }
+    main.dragging { cursor: grabbing; }
+    .pane { display: none; width: 100%; height: 100%; }
+    .pane.active { display: flex; align-items: center; justify-content: center; }
+    .stage {
+      transform-origin: center center;
+      transition: transform 0.06s ease-out;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .stage svg {
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 0.4rem 1.2rem;
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Visor UML — Simulador de Sistema Bancario y Créditos</h1>
+      <span>Arrastra para mover · Rueda del ratón para zoom · SVGs generados desde tus .puml</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-target="p-clases">Diagrama de Clases</button>
+      <button class="tab-btn" data-target="p-paquetes">Diagrama de Paquetes</button>
+      <button class="tab-btn" data-target="p-secuencia">Diagrama de Secuencia</button>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn" id="btn-zoom-out">-</button>
+      <span class="zoom-label" id="zoom-label">65%</span>
+      <button class="ctrl-btn" id="btn-zoom-in">+</button>
+      <button class="ctrl-btn" id="btn-reset">Ajustar</button>
+      <button class="ctrl-btn" id="btn-theme">Tema</button>
+    </div>
+  </header>
+
+  <main id="canvas">
+    <div class="pane active" id="p-clases"><div class="stage"><svg width="2480" height="1760" viewBox="0 0 2480 1760" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#444444" />
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#444444" stroke-width="1.5" />
+    </marker>
+    <marker id="inherit" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#444444" stroke-width="1.5" />
+    </marker>
+    <marker id="comp" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="10" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 5 L 7 1 L 13 5 L 7 9 z" fill="#444444" />
+    </marker>
+    <marker id="aggr" viewBox="0 0 14 10" refX="1" refY="5" markerWidth="10" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 5 L 7 1 L 13 5 L 7 9 z" fill="#ffffff" stroke="#444444" stroke-width="1.4" />
+    </marker>
+  </defs>
+
+  <rect width="100%" height="100%" fill="#ffffff" />
+  <text x="1240" y="34" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="20" font-weight="bold">Diagrama de clases UML - Simulador de Sistema Bancario y Créditos</text>
+
+
+  <rect x="30" y="58" width="650" height="360" rx="8" fill="#E3F2E1" stroke="#777777" stroke-width="1.6" />
+  <text x="355" y="80" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="bold">amortizacion-lib.jar  (com.banco.amortizacion)</text>
+  <text x="355" y="96" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11" font-weight="bold">LIBRERÍA INDEPENDIENTE: sin Swing, sin Cliente</text>
+
+<rect x="50" y="112" width="610" height="116" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="50" y="112" width="610" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="50" y1="140" x2="660" y2="140" stroke="#444444" stroke-width="1.2" />
+<text x="355.0" y="131" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">CalculadoraAmortizacion</text>
+<line x1="50" y1="154" x2="660" y2="154" stroke="#444444" stroke-width="1.2" />
+<text x="60" y="169" fill="#1e293b" font-family="monospace" font-size="10.5">+calcularCuotaMensual(monto : BigDecimal, tasaAnual : BigDecimal, meses : int) : BigDecimal</text>
+<text x="60" y="185" fill="#1e293b" font-family="monospace" font-size="10.5">+generarTabla(monto : BigDecimal, tasaAnual : BigDecimal, meses : int) : List&lt;CuotaAmortizacion&gt;</text>
+<text x="60" y="201" fill="#1e293b" font-family="monospace" font-size="10.5">+calcularTotalIntereses(tabla : List&lt;CuotaAmortizacion&gt;) : BigDecimal</text>
+<text x="60" y="217" fill="#1e293b" font-family="monospace" font-size="10.5">-validar(monto : BigDecimal, tasaAnual : BigDecimal, meses : int) : void</text>
+<rect x="50" y="232" width="610" height="176" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="50" y="232" width="610" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="50" y1="260" x2="660" y2="260" stroke="#444444" stroke-width="1.2" />
+<text x="355.0" y="251" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">CuotaAmortizacion</text>
+<text x="60" y="275" fill="#1e293b" font-family="monospace" font-size="10.5">-numero : int</text>
+<text x="60" y="291" fill="#1e293b" font-family="monospace" font-size="10.5">-cuota : BigDecimal</text>
+<text x="60" y="307" fill="#1e293b" font-family="monospace" font-size="10.5">-interes : BigDecimal</text>
+<text x="60" y="323" fill="#1e293b" font-family="monospace" font-size="10.5">-capital : BigDecimal</text>
+<text x="60" y="339" fill="#1e293b" font-family="monospace" font-size="10.5">-saldoRestante : BigDecimal</text>
+<line x1="50" y1="350" x2="660" y2="350" stroke="#444444" stroke-width="1.2" />
+<text x="60" y="365" fill="#1e293b" font-family="monospace" font-size="10.5">+CuotaAmortizacion(numero : int, cuota : BigDecimal, interes : BigDecimal, capital : BigDecimal, saldoRestante : BigDecimal)</text>
+<text x="60" y="381" fill="#1e293b" font-family="monospace" font-size="10.5">+getNumero() : int  |  +getCuota() : BigDecimal  |  +getInteres() : BigDecimal</text>
+<text x="60" y="397" fill="#1e293b" font-family="monospace" font-size="10.5">+getCapital() : BigDecimal  |  +getSaldoRestante() : BigDecimal</text>
+<line x1="355" y1="204" x2="355" y2="232" stroke="#444444" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+<text x="395" y="222" fill="#334155" font-family="sans-serif" font-size="10">&lt;&lt;crea&gt;&gt;</text>
+
+  <rect x="715" y="58" width="1735" height="1230" rx="8" fill="#FAFAFA" stroke="#777777" stroke-width="1.6" />
+  <text x="1582" y="80" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="14" font-weight="bold">banco-app  (com.banco.app) — APLICACIÓN</text>
+
+<rect x="735" y="95" width="220" height="68" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="735" y="95" width="220" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="735" y1="123" x2="955" y2="123" stroke="#444444" stroke-width="1.2" />
+<text x="845.0" y="114" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Main</text>
+<line x1="735" y1="137" x2="955" y2="137" stroke="#444444" stroke-width="1.2" />
+<text x="745" y="152" fill="#1e293b" font-family="monospace" font-size="10.5">+{static} main(args : String[]) : void</text>
+
+  <rect x="735" y="178" width="1695" height="540" rx="8" fill="#FFF3D6" stroke="#777777" stroke-width="1.5" />
+  <text x="1582" y="198" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="bold">model  (Modelo)</text>
+
+<rect x="755" y="212" width="165" height="80" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="755" y="212" width="165" height="38" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="755" y1="250" x2="920" y2="250" stroke="#444444" stroke-width="1.2" />
+<text x="837.5" y="226" text-anchor="middle" fill="#475569" font-family="monospace" font-size="10">&lt;&lt;enumeration&gt;&gt;</text>
+<text x="837.5" y="242" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Rol</text>
+<text x="765" y="265" fill="#1e293b" font-family="monospace" font-size="10.5">CLIENTE</text>
+<text x="765" y="281" fill="#1e293b" font-family="monospace" font-size="10.5">GERENTE</text>
+<rect x="755" y="315" width="195" height="112" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="755" y="315" width="195" height="38" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="755" y1="353" x2="950" y2="353" stroke="#444444" stroke-width="1.2" />
+<text x="852.5" y="329" text-anchor="middle" fill="#475569" font-family="monospace" font-size="10">&lt;&lt;enumeration&gt;&gt;</text>
+<text x="852.5" y="345" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">TipoTransaccion</text>
+<text x="765" y="368" fill="#1e293b" font-family="monospace" font-size="10.5">DEPOSITO</text>
+<text x="765" y="384" fill="#1e293b" font-family="monospace" font-size="10.5">RETIRO</text>
+<text x="765" y="400" fill="#1e293b" font-family="monospace" font-size="10.5">DESEMBOLSO_PRESTAMO</text>
+<text x="765" y="416" fill="#1e293b" font-family="monospace" font-size="10.5">PAGO_CUOTA</text>
+<rect x="755" y="445" width="165" height="80" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="755" y="445" width="165" height="38" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="755" y1="483" x2="920" y2="483" stroke="#444444" stroke-width="1.2" />
+<text x="837.5" y="459" text-anchor="middle" fill="#475569" font-family="monospace" font-size="10">&lt;&lt;enumeration&gt;&gt;</text>
+<text x="837.5" y="475" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">EstadoPrestamo</text>
+<text x="765" y="498" fill="#1e293b" font-family="monospace" font-size="10.5">ACTIVO</text>
+<text x="765" y="514" fill="#1e293b" font-family="monospace" font-size="10.5">PAGADO</text>
+<rect x="755" y="550" width="290" height="68" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="755" y="550" width="290" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="755" y1="578" x2="1045" y2="578" stroke="#444444" stroke-width="1.2" />
+<text x="900.0" y="569" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">SaldoInsuficienteException</text>
+<line x1="755" y1="592" x2="1045" y2="592" stroke="#444444" stroke-width="1.2" />
+<text x="765" y="607" fill="#1e293b" font-family="monospace" font-size="10.5">+SaldoInsuficienteException(mensaje : String)</text>
+<rect x="975" y="212" width="430" height="186" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="975" y="212" width="430" height="38" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="975" y1="250" x2="1405" y2="250" stroke="#444444" stroke-width="1.2" />
+<text x="1190.0" y="226" text-anchor="middle" fill="#475569" font-family="monospace" font-size="10">&lt;&lt;abstract&gt;&gt;</text>
+<text x="1190.0" y="242" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Usuario</text>
+<text x="985" y="265" fill="#1e293b" font-family="monospace" font-size="10.5">-id : String</text>
+<text x="985" y="281" fill="#1e293b" font-family="monospace" font-size="10.5">-nombre : String</text>
+<text x="985" y="297" fill="#1e293b" font-family="monospace" font-size="10.5">-username : String</text>
+<text x="985" y="313" fill="#1e293b" font-family="monospace" font-size="10.5">-password : String</text>
+<line x1="975" y1="324" x2="1405" y2="324" stroke="#444444" stroke-width="1.2" />
+<text x="985" y="339" fill="#1e293b" font-family="monospace" font-size="10.5">+Usuario(id : String, nombre : String, username : String, password : String)</text>
+<text x="985" y="355" fill="#1e293b" font-family="monospace" font-size="10.5">+autenticar(username : String, password : String) : boolean</text>
+<text x="985" y="371" fill="#1e293b" font-family="monospace" font-size="10.5">+{abstract} getRol() : Rol</text>
+<text x="985" y="387" fill="#1e293b" font-family="monospace" font-size="10.5">+getId() : String  |  +getNombre() : String  |  +getUsername() : String  |  +getPassword() : String</text>
+<rect x="975" y="405" width="390" height="84" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="975" y="405" width="390" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="975" y1="433" x2="1365" y2="433" stroke="#444444" stroke-width="1.2" />
+<text x="1170.0" y="424" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Cliente</text>
+<line x1="975" y1="447" x2="1365" y2="447" stroke="#444444" stroke-width="1.2" />
+<text x="985" y="462" fill="#1e293b" font-family="monospace" font-size="10.5">+Cliente(id : String, nombre : String, username : String, password : String)</text>
+<text x="985" y="478" fill="#1e293b" font-family="monospace" font-size="10.5">+getRol() : Rol</text>
+<rect x="975" y="505" width="390" height="84" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="975" y="505" width="390" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="975" y1="533" x2="1365" y2="533" stroke="#444444" stroke-width="1.2" />
+<text x="1170.0" y="524" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Gerente</text>
+<line x1="975" y1="547" x2="1365" y2="547" stroke="#444444" stroke-width="1.2" />
+<text x="985" y="562" fill="#1e293b" font-family="monospace" font-size="10.5">+Gerente(id : String, nombre : String, username : String, password : String)</text>
+<text x="985" y="578" fill="#1e293b" font-family="monospace" font-size="10.5">+getRol() : Rol</text>
+<rect x="1430" y="212" width="480" height="224" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1430" y="212" width="480" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1430" y1="240" x2="1910" y2="240" stroke="#444444" stroke-width="1.2" />
+<text x="1670.0" y="231" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Cuenta</text>
+<text x="1440" y="255" fill="#1e293b" font-family="monospace" font-size="10.5">-idCuenta : String</text>
+<text x="1440" y="271" fill="#1e293b" font-family="monospace" font-size="10.5">-idCliente : String</text>
+<text x="1440" y="287" fill="#1e293b" font-family="monospace" font-size="10.5">-saldo : BigDecimal</text>
+<text x="1440" y="303" fill="#1e293b" font-family="monospace" font-size="10.5">-transacciones : List&lt;Transaccion&gt;</text>
+<line x1="1430" y1="314" x2="1910" y2="314" stroke="#444444" stroke-width="1.2" />
+<text x="1440" y="329" fill="#1e293b" font-family="monospace" font-size="10.5">+Cuenta(idCuenta : String, idCliente : String, saldo : BigDecimal)</text>
+<text x="1440" y="345" fill="#1e293b" font-family="monospace" font-size="10.5">+depositar(monto : BigDecimal) : void  |  +retirar(monto : BigDecimal) : void</text>
+<text x="1440" y="361" fill="#1e293b" font-family="monospace" font-size="10.5">+acreditarPrestamo(monto : BigDecimal) : void  |  +pagarCuota(monto : BigDecimal) : void</text>
+<text x="1440" y="377" fill="#1e293b" font-family="monospace" font-size="10.5">+acreditarPrestamo(monto : BigDecimal, descripcion : String) : void</text>
+<text x="1440" y="393" fill="#1e293b" font-family="monospace" font-size="10.5">+pagarCuota(monto : BigDecimal, descripcion : String) : void</text>
+<text x="1440" y="409" fill="#1e293b" font-family="monospace" font-size="10.5">+agregarTransaccion(t : Transaccion) : void  |  +getUltimasTransacciones(n : int) : List&lt;Transaccion&gt;</text>
+<text x="1440" y="425" fill="#1e293b" font-family="monospace" font-size="10.5">+getSaldo() : BigDecimal  |  +getIdCuenta() : String  |  +getIdCliente() : String  |  +getTransacciones()</text>
+<rect x="1430" y="445" width="480" height="176" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1430" y="445" width="480" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1430" y1="473" x2="1910" y2="473" stroke="#444444" stroke-width="1.2" />
+<text x="1670.0" y="464" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Transaccion</text>
+<text x="1440" y="488" fill="#1e293b" font-family="monospace" font-size="10.5">-idTransaccion : String</text>
+<text x="1440" y="504" fill="#1e293b" font-family="monospace" font-size="10.5">-idCuenta : String</text>
+<text x="1440" y="520" fill="#1e293b" font-family="monospace" font-size="10.5">-tipo : TipoTransaccion</text>
+<text x="1440" y="536" fill="#1e293b" font-family="monospace" font-size="10.5">-monto : BigDecimal</text>
+<text x="1440" y="552" fill="#1e293b" font-family="monospace" font-size="10.5">-fecha : LocalDateTime</text>
+<text x="1440" y="568" fill="#1e293b" font-family="monospace" font-size="10.5">-descripcion : String</text>
+<line x1="1430" y1="579" x2="1910" y2="579" stroke="#444444" stroke-width="1.2" />
+<text x="1440" y="594" fill="#1e293b" font-family="monospace" font-size="10.5">+Transaccion(id, idCuenta, tipo, monto, fecha, descripcion)</text>
+<text x="1440" y="610" fill="#1e293b" font-family="monospace" font-size="10.5">+getIdTransaccion()  |  +getIdCuenta()  |  +getTipo()  |  +getMonto()  |  +getFecha()  |  +getDescripcion()</text>
+<rect x="1930" y="212" width="480" height="272" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1930" y="212" width="480" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1930" y1="240" x2="2410" y2="240" stroke="#444444" stroke-width="1.2" />
+<text x="2170.0" y="231" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Prestamo</text>
+<text x="1940" y="255" fill="#1e293b" font-family="monospace" font-size="10.5">-idPrestamo : String</text>
+<text x="1940" y="271" fill="#1e293b" font-family="monospace" font-size="10.5">-idCliente : String</text>
+<text x="1940" y="287" fill="#1e293b" font-family="monospace" font-size="10.5">-idCuenta : String</text>
+<text x="1940" y="303" fill="#1e293b" font-family="monospace" font-size="10.5">-montoOriginal : BigDecimal</text>
+<text x="1940" y="319" fill="#1e293b" font-family="monospace" font-size="10.5">-tasaAnual : BigDecimal</text>
+<text x="1940" y="335" fill="#1e293b" font-family="monospace" font-size="10.5">-plazoMeses : int</text>
+<text x="1940" y="351" fill="#1e293b" font-family="monospace" font-size="10.5">-cuotasPagadas : int</text>
+<text x="1940" y="367" fill="#1e293b" font-family="monospace" font-size="10.5">-estado : EstadoPrestamo</text>
+<text x="1940" y="383" fill="#1e293b" font-family="monospace" font-size="10.5">-fechaInicio : LocalDate</text>
+<line x1="1930" y1="394" x2="2410" y2="394" stroke="#444444" stroke-width="1.2" />
+<text x="1940" y="409" fill="#1e293b" font-family="monospace" font-size="10.5">+Prestamo(idPrestamo, idCliente, idCuenta, monto, tasaAnual, plazoMeses)</text>
+<text x="1940" y="425" fill="#1e293b" font-family="monospace" font-size="10.5">+Prestamo(..., cuotasPagadas : int, estado : EstadoPrestamo, fechaInicio : LocalDate)</text>
+<text x="1940" y="441" fill="#1e293b" font-family="monospace" font-size="10.5">+registrarPago() : void  |  +getCuotasPendientes() : int  |  +isActivo() : boolean</text>
+<text x="1940" y="457" fill="#1e293b" font-family="monospace" font-size="10.5">+getIdPrestamo() | +getIdCliente() | +getMontoOriginal() | +getTasaAnual() | +getPlazoMeses()</text>
+<text x="1940" y="473" fill="#1e293b" font-family="monospace" font-size="10.5">+getCuotasPagadas() | +getIdCuenta() | +getEstado() | +getFechaInicio()</text>
+<line x1="1150" y1="405" x2="1150" y2="384" stroke="#444444" stroke-width="1.4" marker-end="url(#inherit)" />
+<path d="M 1365 535 L 1412 535 L 1412 310 L 1405 310" fill="none" stroke="#444444" stroke-width="1.4" marker-end="url(#inherit)" />
+<line x1="975" y1="255" x2="920" y2="255" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+<line x1="1670" y1="398" x2="1670" y2="445" stroke="#444444" stroke-width="1.4" marker-start="url(#comp)" />
+<text x="1682" y="438" fill="#334155" font-family="sans-serif" font-size="10">0..*</text>
+<line x1="1430" y1="510" x2="950" y2="365" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+<line x1="1930" y1="470" x2="920" y2="470" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+<line x1="1365" y1="425" x2="1430" y2="320" stroke="#444444" stroke-width="1.3" />
+<text x="1395" y="362" fill="#334155" font-family="sans-serif" font-size="10">1 posee &gt; 1</text>
+<line x1="1430" y1="360" x2="1045" y2="575" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+<text x="1245" y="490" fill="#334155" font-family="sans-serif" font-size="10">&lt;&lt;lanza&gt;&gt;</text>
+
+  <rect x="735" y="735" width="760" height="535" rx="8" fill="#E3EEFB" stroke="#777777" stroke-width="1.5" />
+  <text x="1115" y="755" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="bold">data  (Capa de datos)</text>
+
+<rect x="755" y="770" width="410" height="266" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="755" y="770" width="410" height="38" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="755" y1="808" x2="1165" y2="808" stroke="#444444" stroke-width="1.2" />
+<text x="960.0" y="784" text-anchor="middle" fill="#475569" font-family="monospace" font-size="10">&lt;&lt;Singleton&gt;&gt;</text>
+<text x="960.0" y="800" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">BancoContext</text>
+<text x="765" y="823" fill="#1e293b" font-family="monospace" font-size="10.5">-{static} instancia : BancoContext</text>
+<text x="765" y="839" fill="#1e293b" font-family="monospace" font-size="10.5">-usuarios : List&lt;Usuario&gt;</text>
+<text x="765" y="855" fill="#1e293b" font-family="monospace" font-size="10.5">-cuentas : List&lt;Cuenta&gt;</text>
+<text x="765" y="871" fill="#1e293b" font-family="monospace" font-size="10.5">-prestamos : List&lt;Prestamo&gt;</text>
+<text x="765" y="887" fill="#1e293b" font-family="monospace" font-size="10.5">-usuarioActual : Usuario</text>
+<line x1="755" y1="898" x2="1165" y2="898" stroke="#444444" stroke-width="1.2" />
+<text x="765" y="913" fill="#1e293b" font-family="monospace" font-size="10.5">-BancoContext()  |  +{static} getInstance() : BancoContext</text>
+<text x="765" y="929" fill="#1e293b" font-family="monospace" font-size="10.5">+buscarUsuario(username : String) : Usuario</text>
+<text x="765" y="945" fill="#1e293b" font-family="monospace" font-size="10.5">+getCuentaDe(idCliente : String) : Cuenta  |  +getClientes() : List&lt;Cliente&gt;</text>
+<text x="765" y="961" fill="#1e293b" font-family="monospace" font-size="10.5">+getPrestamosDe(idCliente : String) : List&lt;Prestamo&gt;</text>
+<text x="765" y="977" fill="#1e293b" font-family="monospace" font-size="10.5">+getPrestamo(idPrestamo : String) : Prestamo  |  +agregarPrestamo(p : Prestamo) : void</text>
+<text x="765" y="993" fill="#1e293b" font-family="monospace" font-size="10.5">+siguienteId(prefijo : String) : String</text>
+<text x="765" y="1009" fill="#1e293b" font-family="monospace" font-size="10.5">+getUsuarioActual() : Usuario  |  +setUsuarioActual(u : Usuario) : void</text>
+<text x="765" y="1025" fill="#1e293b" font-family="monospace" font-size="10.5">+getUsuarios() | +getCuentas() | +getPrestamos() | +limpiar() : void</text>
+<rect x="1195" y="770" width="280" height="94" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1195" y="770" width="280" height="38" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1195" y1="808" x2="1475" y2="808" stroke="#444444" stroke-width="1.2" />
+<text x="1335.0" y="784" text-anchor="middle" fill="#475569" font-family="monospace" font-size="10">&lt;&lt;interface&gt;&gt;</text>
+<text x="1335.0" y="800" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">RepositorioDatos</text>
+<line x1="1195" y1="822" x2="1475" y2="822" stroke="#444444" stroke-width="1.2" />
+<text x="1205" y="837" fill="#1e293b" font-family="monospace" font-size="10.5">+cargar() : void</text>
+<text x="1205" y="853" fill="#1e293b" font-family="monospace" font-size="10.5">+guardar() : boolean</text>
+<rect x="1185" y="920" width="295" height="176" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1185" y="920" width="295" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1185" y1="948" x2="1480" y2="948" stroke="#444444" stroke-width="1.2" />
+<text x="1332.5" y="939" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">CsvRepositorio</text>
+<text x="1195" y="963" fill="#1e293b" font-family="monospace" font-size="10.5">-carpetaDatos : String</text>
+<text x="1195" y="979" fill="#1e293b" font-family="monospace" font-size="10.5">-{static} SEPARADOR : String = ";"</text>
+<line x1="1185" y1="990" x2="1480" y2="990" stroke="#444444" stroke-width="1.2" />
+<text x="1195" y="1005" fill="#1e293b" font-family="monospace" font-size="10.5">+CsvRepositorio()</text>
+<text x="1195" y="1021" fill="#1e293b" font-family="monospace" font-size="10.5">+CsvRepositorio(carpetaDatos : String)</text>
+<text x="1195" y="1037" fill="#1e293b" font-family="monospace" font-size="10.5">+cargar() : void  |  +guardar() : boolean</text>
+<text x="1195" y="1053" fill="#1e293b" font-family="monospace" font-size="10.5">-leerArchivo(nombre : String) : List&lt;String&gt;</text>
+<text x="1195" y="1069" fill="#1e293b" font-family="monospace" font-size="10.5">-escribirArchivo(nombre, lineas) : boolean</text>
+<text x="1195" y="1085" fill="#1e293b" font-family="monospace" font-size="10.5">-avisoRenglon(archivo, renglon, motivo) : void</text>
+<line x1="1335" y1="920" x2="1335" y2="854" stroke="#444444" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#inherit)" />
+<line x1="1185" y1="980" x2="1165" y2="980" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+
+  <rect x="1515" y="735" width="915" height="535" rx="8" fill="#F1E4F7" stroke="#777777" stroke-width="1.5" />
+  <text x="1972" y="755" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="bold">controller  (Controlador)</text>
+
+<rect x="1535" y="770" width="420" height="100" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1535" y="770" width="420" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1535" y1="798" x2="1955" y2="798" stroke="#444444" stroke-width="1.2" />
+<text x="1745.0" y="789" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">LoginController</text>
+<line x1="1535" y1="812" x2="1955" y2="812" stroke="#444444" stroke-width="1.2" />
+<text x="1545" y="827" fill="#1e293b" font-family="monospace" font-size="10.5">+iniciarSesion(username : String, password : String) : boolean</text>
+<text x="1545" y="843" fill="#1e293b" font-family="monospace" font-size="10.5">+getRolActual() : Rol</text>
+<text x="1545" y="859" fill="#1e293b" font-family="monospace" font-size="10.5">+cerrarSesion() : void</text>
+<rect x="1535" y="880" width="420" height="100" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1535" y="880" width="420" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1535" y1="908" x2="1955" y2="908" stroke="#444444" stroke-width="1.2" />
+<text x="1745.0" y="899" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">CuentaController</text>
+<line x1="1535" y1="922" x2="1955" y2="922" stroke="#444444" stroke-width="1.2" />
+<text x="1545" y="937" fill="#1e293b" font-family="monospace" font-size="10.5">+getNombreCliente() : String  |  +getSaldo() : BigDecimal</text>
+<text x="1545" y="953" fill="#1e293b" font-family="monospace" font-size="10.5">+getUltimasTransacciones(n : int) : List&lt;Transaccion&gt;</text>
+<text x="1545" y="969" fill="#1e293b" font-family="monospace" font-size="10.5">+depositar(monto : BigDecimal) : void  |  +retirar(monto : BigDecimal) : void</text>
+<rect x="1535" y="1005" width="435" height="160" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1535" y="1005" width="435" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1535" y1="1033" x2="1970" y2="1033" stroke="#444444" stroke-width="1.2" />
+<text x="1752.5" y="1024" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">PrestamoController</text>
+<text x="1545" y="1048" fill="#1e293b" font-family="monospace" font-size="10.5">-{static} TASA_ANUAL : BigDecimal = 0.12</text>
+<text x="1545" y="1064" fill="#1e293b" font-family="monospace" font-size="10.5">-calculadora : CalculadoraAmortizacion</text>
+<text x="1545" y="1080" fill="#1e293b" font-family="monospace" font-size="10.5">-repositorio : RepositorioDatos</text>
+<line x1="1535" y1="1091" x2="1970" y2="1091" stroke="#444444" stroke-width="1.2" />
+<text x="1545" y="1106" fill="#1e293b" font-family="monospace" font-size="10.5">+getTasaAnual() : BigDecimal</text>
+<text x="1545" y="1122" fill="#1e293b" font-family="monospace" font-size="10.5">+simularPrestamo(monto : BigDecimal, meses : int) : List&lt;CuotaAmortizacion&gt;</text>
+<text x="1545" y="1138" fill="#1e293b" font-family="monospace" font-size="10.5">+aceptarPrestamo(monto : BigDecimal, meses : int) : List&lt;CuotaAmortizacion&gt;</text>
+<text x="1545" y="1154" fill="#1e293b" font-family="monospace" font-size="10.5">+getPrestamosActivos() : List&lt;Prestamo&gt;</text>
+<rect x="1985" y="770" width="425" height="144" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1985" y="770" width="425" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1985" y1="798" x2="2410" y2="798" stroke="#444444" stroke-width="1.2" />
+<text x="2197.5" y="789" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">GerenteController</text>
+<text x="1995" y="813" fill="#1e293b" font-family="monospace" font-size="10.5">-calculadora : CalculadoraAmortizacion</text>
+<text x="1995" y="829" fill="#1e293b" font-family="monospace" font-size="10.5">-repositorio : RepositorioDatos</text>
+<line x1="1985" y1="840" x2="2410" y2="840" stroke="#444444" stroke-width="1.2" />
+<text x="1995" y="855" fill="#1e293b" font-family="monospace" font-size="10.5">+getClientes() : List&lt;Cliente&gt;</text>
+<text x="1995" y="871" fill="#1e293b" font-family="monospace" font-size="10.5">+getPrestamosDe(idCliente : String) : List&lt;Prestamo&gt;</text>
+<text x="1995" y="887" fill="#1e293b" font-family="monospace" font-size="10.5">+getTransaccionesDe(idCliente : String) : List&lt;Transaccion&gt;</text>
+<text x="1995" y="903" fill="#1e293b" font-family="monospace" font-size="10.5">+registrarPago(idPrestamo : String) : void</text>
+<rect x="1985" y="945" width="425" height="96" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1985" y="945" width="425" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1985" y1="973" x2="2410" y2="973" stroke="#444444" stroke-width="1.2" />
+<text x="2197.5" y="964" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">PersistenciaController</text>
+<text x="1995" y="988" fill="#1e293b" font-family="monospace" font-size="10.5">-repositorio : RepositorioDatos</text>
+<line x1="1985" y1="999" x2="2410" y2="999" stroke="#444444" stroke-width="1.2" />
+<text x="1995" y="1014" fill="#1e293b" font-family="monospace" font-size="10.5">+cargarAlIniciar() : void</text>
+<text x="1995" y="1030" fill="#1e293b" font-family="monospace" font-size="10.5">+guardar() : boolean  |  +guardarAlCerrar() : boolean</text>
+
+  <rect x="30" y="1310" width="2420" height="420" rx="8" fill="#FDE3E3" stroke="#777777" stroke-width="1.6" />
+  <text x="1240" y="1332" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="14" font-weight="bold">SistemaBancario1  (default package) — VISTA (Swing)</text>
+
+
+  <rect x="2095" y="1352" width="330" height="220" rx="8" fill="#EEEEEE" stroke="#777777" stroke-width="1.5" />
+  <text x="2260" y="1374" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="bold">javax.swing / java.lang (JDK)</text>
+
+<rect x="55" y="1352" width="260" height="84" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="55" y="1352" width="260" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="55" y1="1380" x2="315" y2="1380" stroke="#444444" stroke-width="1.2" />
+<text x="185.0" y="1371" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Inicio</text>
+<line x1="55" y1="1394" x2="315" y2="1394" stroke="#444444" stroke-width="1.2" />
+<text x="65" y="1409" fill="#1e293b" font-family="monospace" font-size="10.5">+Inicio()</text>
+<text x="65" y="1425" fill="#1e293b" font-family="monospace" font-size="10.5">+main(args : String[]) : void</text>
+<rect x="355" y="1352" width="260" height="84" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="355" y="1352" width="260" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="355" y1="1380" x2="615" y2="1380" stroke="#444444" stroke-width="1.2" />
+<text x="485.0" y="1371" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Login</text>
+<line x1="355" y1="1394" x2="615" y2="1394" stroke="#444444" stroke-width="1.2" />
+<text x="365" y="1409" fill="#1e293b" font-family="monospace" font-size="10.5">+Login()</text>
+<text x="365" y="1425" fill="#1e293b" font-family="monospace" font-size="10.5">+main(args : String[]) : void</text>
+<rect x="665" y="1352" width="340" height="128" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="665" y="1352" width="340" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="665" y1="1380" x2="1005" y2="1380" stroke="#444444" stroke-width="1.2" />
+<text x="835.0" y="1371" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">SecionIniciada</text>
+<text x="675" y="1395" fill="#1e293b" font-family="monospace" font-size="10.5">-cuentaController : CuentaController</text>
+<text x="675" y="1411" fill="#1e293b" font-family="monospace" font-size="10.5">-jlNombre : JLabel</text>
+<text x="675" y="1427" fill="#1e293b" font-family="monospace" font-size="10.5">-jlSaldo : JLabel</text>
+<text x="675" y="1443" fill="#1e293b" font-family="monospace" font-size="10.5">-jlMov : JLabel</text>
+<line x1="665" y1="1454" x2="1005" y2="1454" stroke="#444444" stroke-width="1.2" />
+<text x="675" y="1469" fill="#1e293b" font-family="monospace" font-size="10.5">+SecionIniciada()</text>
+<rect x="1055" y="1352" width="360" height="128" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1055" y="1352" width="360" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1055" y1="1380" x2="1415" y2="1380" stroke="#444444" stroke-width="1.2" />
+<text x="1235.0" y="1371" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Deposito</text>
+<text x="1065" y="1395" fill="#1e293b" font-family="monospace" font-size="10.5">-repositorio : CsvRepositorio</text>
+<text x="1065" y="1411" fill="#1e293b" font-family="monospace" font-size="10.5">-cuentaController : CuentaController</text>
+<text x="1065" y="1427" fill="#1e293b" font-family="monospace" font-size="10.5">-prestamoController : PrestamoController</text>
+<text x="1065" y="1443" fill="#1e293b" font-family="monospace" font-size="10.5">-jMenu : JTabbedPane</text>
+<line x1="1055" y1="1454" x2="1415" y2="1454" stroke="#444444" stroke-width="1.2" />
+<text x="1065" y="1469" fill="#1e293b" font-family="monospace" font-size="10.5">+Deposito()</text>
+<rect x="1465" y="1352" width="270" height="84" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1465" y="1352" width="270" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1465" y1="1380" x2="1735" y2="1380" stroke="#444444" stroke-width="1.2" />
+<text x="1600.0" y="1371" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Prestamos</text>
+<line x1="1465" y1="1394" x2="1735" y2="1394" stroke="#444444" stroke-width="1.2" />
+<text x="1475" y="1409" fill="#1e293b" font-family="monospace" font-size="10.5">+Prestamos()</text>
+<text x="1475" y="1425" fill="#1e293b" font-family="monospace" font-size="10.5">+main(args : String[]) : void</text>
+<rect x="1785" y="1352" width="260" height="84" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="1785" y="1352" width="260" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="1785" y1="1380" x2="2045" y2="1380" stroke="#444444" stroke-width="1.2" />
+<text x="1915.0" y="1371" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Admin</text>
+<line x1="1785" y1="1394" x2="2045" y2="1394" stroke="#444444" stroke-width="1.2" />
+<text x="1795" y="1409" fill="#1e293b" font-family="monospace" font-size="10.5">+Admin()</text>
+<text x="1795" y="1425" fill="#1e293b" font-family="monospace" font-size="10.5">+main(args : String[]) : void</text>
+<rect x="2120" y="1392" width="130" height="28" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="2120" y="1392" width="130" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="2120" y1="1420" x2="2250" y2="1420" stroke="#444444" stroke-width="1.2" />
+<text x="2185.0" y="1411" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">JFrame</text>
+<rect x="2270" y="1392" width="130" height="28" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="2270" y="1392" width="130" height="28" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="2270" y1="1420" x2="2400" y2="1420" stroke="#444444" stroke-width="1.2" />
+<text x="2335.0" y="1411" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">JPanel</text>
+<rect x="2120" y="1465" width="280" height="38" rx="6" fill="#FFFFFF" stroke="#444444" stroke-width="1.4" />
+<rect x="2120" y="1465" width="280" height="38" rx="6" fill="#F1F5F9" stroke="#444444" stroke-width="1.4" />
+<line x1="2120" y1="1503" x2="2400" y2="1503" stroke="#444444" stroke-width="1.2" />
+<text x="2260.0" y="1479" text-anchor="middle" fill="#475569" font-family="monospace" font-size="10">&lt;&lt;java.lang&gt;&gt;</text>
+<text x="2260.0" y="1495" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Exception</text>
+<line x1="315" y1="1395" x2="355" y2="1395" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+<text x="335" y="1387" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="9">&lt;&lt;abre&gt;&gt;</text>
+<line x1="615" y1="1395" x2="665" y2="1395" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+<text x="640" y="1387" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="9">&lt;&lt;abre&gt;&gt;</text>
+<line x1="1005" y1="1395" x2="1055" y2="1395" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+<text x="1030" y="1387" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="9">&lt;&lt;abre&gt;&gt;</text>
+<path d="M 1005 1470 Q 1235 1535 1465 1430" fill="none" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+<text x="1235" y="1520" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="10">&lt;&lt;abre / regresa&gt;&gt;</text>
+<path d="M 615 1450 Q 1200 1620 1785 1445" fill="none" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+<text x="1200" y="1595" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="10">Login ..&gt; Admin &lt;&lt;abre&gt;&gt;</text>
+<line x1="835" y1="1352" x2="1650" y2="985" stroke="#444444" stroke-width="1.3" marker-end="url(#arrow-open)" />
+<line x1="1235" y1="1352" x2="1650" y2="1175" stroke="#444444" stroke-width="1.3" marker-end="url(#arrow-open)" />
+<line x1="1535" y1="1060" x2="660" y2="170" stroke="#444444" stroke-width="1.3" marker-end="url(#arrow-open)" />
+<line x1="1535" y1="1120" x2="1475" y2="830" stroke="#444444" stroke-width="1.3" marker-end="url(#arrow-open)" />
+</svg></div></div>
+    <div class="pane" id="p-paquetes"><div class="stage"><svg width="1360" height="720" viewBox="0 0 1360 720" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#444444" />
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#444444" stroke-width="1.6" />
+    </marker>
+  </defs>
+
+  <rect width="100%" height="100%" fill="#ffffff" />
+  <text x="680" y="34" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="18" font-weight="bold">Diagrama de paquetes - MVC + Capa de datos + Librería externa + Interfaz</text>
+
+  <!-- VISTA (SistemaBancario1) -->
+  <rect x="40" y="190" width="285" height="135" rx="8" fill="#FDE3E3" stroke="#666666" stroke-width="1.6" />
+  <text x="182" y="218" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="bold">SistemaBancario1</text>
+  <text x="182" y="236" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="11">VISTA (Swing - default package)</text>
+  <line x1="55" y1="248" x2="310" y2="248" stroke="#999999" stroke-width="1" />
+  <text x="182" y="272" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="12">Inicio · Login · SecionIniciada</text>
+  <text x="182" y="294" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="12">Deposito · Prestamos · Admin</text>
+
+  <!-- javax.swing (JDK) -->
+  <rect x="75" y="425" width="215" height="90" rx="8" fill="#EEEEEE" stroke="#666666" stroke-width="1.6" />
+  <text x="182" y="453" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="bold">javax.swing  (JDK)</text>
+  <line x1="90" y1="465" x2="275" y2="465" stroke="#999999" stroke-width="1" />
+  <text x="182" y="490" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="12">JFrame · JPanel</text>
+
+  <!-- Contenedor banco-app.jar -->
+  <rect x="425" y="65" width="600" height="535" rx="10" fill="#FAFAFA" stroke="#666666" stroke-width="1.8" />
+  <text x="725" y="92" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="14" font-weight="bold">banco-app.jar   (APLICACIÓN)</text>
+
+  <!-- com.banco.app (raiz) -->
+  <rect x="455" y="115" width="215" height="82" rx="8" fill="#EFEFEF" stroke="#666666" stroke-width="1.5" />
+  <text x="562" y="140" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">com.banco.app  (raíz)</text>
+  <line x1="470" y1="150" x2="655" y2="150" stroke="#999999" stroke-width="1" />
+  <text x="562" y="175" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="12">Main</text>
+
+  <!-- Nota debajo de Raiz -->
+  <rect x="448" y="218" width="230" height="48" rx="4" fill="#FFFBE6" stroke="#BBA84A" stroke-width="1.2" />
+  <text x="563" y="238" text-anchor="middle" fill="#332b00" font-family="sans-serif" font-size="11">Las pantallas Swing residen en</text>
+  <text x="563" y="254" text-anchor="middle" fill="#332b00" font-family="sans-serif" font-size="11">SistemaBancario1 e inician en Inicio.</text>
+
+  <!-- com.banco.app.controller -->
+  <rect x="455" y="295" width="265" height="145" rx="8" fill="#F1E4F7" stroke="#666666" stroke-width="1.5" />
+  <text x="587" y="320" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">com.banco.app.controller</text>
+  <text x="587" y="336" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="11">CONTROLADOR</text>
+  <line x1="470" y1="346" x2="705" y2="346" stroke="#999999" stroke-width="1" />
+  <text x="587" y="370" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">LoginController · CuentaController</text>
+  <text x="587" y="390" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">PrestamoController · GerenteController</text>
+  <text x="587" y="410" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">PersistenciaController</text>
+
+  <!-- com.banco.app.model -->
+  <rect x="755" y="130" width="245" height="175" rx="8" fill="#FFF3D6" stroke="#666666" stroke-width="1.5" />
+  <text x="877" y="155" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">com.banco.app.model</text>
+  <text x="877" y="171" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="11">MODELO (lógica de negocio)</text>
+  <line x1="770" y1="181" x2="985" y2="181" stroke="#999999" stroke-width="1" />
+  <text x="877" y="205" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">Usuario · Cliente · Gerente · Cuenta</text>
+  <text x="877" y="225" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">Transaccion · Prestamo · Rol</text>
+  <text x="877" y="245" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">TipoTransaccion · EstadoPrestamo</text>
+  <text x="877" y="265" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">SaldoInsuficienteException</text>
+
+  <!-- com.banco.app.data -->
+  <rect x="755" y="425" width="245" height="135" rx="8" fill="#E3EEFB" stroke="#666666" stroke-width="1.5" />
+  <text x="877" y="450" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">com.banco.app.data</text>
+  <text x="877" y="466" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="11">CAPA DE DATOS</text>
+  <line x1="770" y1="476" x2="985" y2="476" stroke="#999999" stroke-width="1" />
+  <text x="877" y="500" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">BancoContext «Singleton»</text>
+  <text x="877" y="520" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">RepositorioDatos «interface»</text>
+  <text x="877" y="540" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">CsvRepositorio</text>
+
+  <!-- amortizacion-lib.jar -->
+  <rect x="1085" y="130" width="235" height="135" rx="8" fill="#E3F2E1" stroke="#666666" stroke-width="1.6" />
+  <text x="1202" y="156" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">amortizacion-lib.jar</text>
+  <text x="1202" y="172" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="11">LIBRERÍA PROPIA · com.banco.amortizacion</text>
+  <line x1="1100" y1="183" x2="1305" y2="183" stroke="#999999" stroke-width="1" />
+  <text x="1202" y="210" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="12">CalculadoraAmortizacion</text>
+  <text x="1202" y="232" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="12">CuotaAmortizacion</text>
+
+  <!-- Nota derecha de Lib -->
+  <rect x="1085" y="285" width="235" height="64" rx="4" fill="#FFFBE6" stroke="#BBA84A" stroke-width="1.2" />
+  <text x="1202" y="305" text-anchor="middle" fill="#332b00" font-family="sans-serif" font-size="11" font-weight="bold">La librería no depende de nada:</text>
+  <text x="1202" y="322" text-anchor="middle" fill="#332b00" font-family="sans-serif" font-size="11">no importa Swing/AWT/JavaFX</text>
+  <text x="1202" y="338" text-anchor="middle" fill="#332b00" font-family="sans-serif" font-size="11">ni conoce a Cliente ni al modelo.</text>
+
+  <!-- Archivos .csv -->
+  <rect x="1085" y="445" width="235" height="105" rx="8" fill="#FFFFFF" stroke="#666666" stroke-width="1.6" />
+  <text x="1202" y="472" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="bold">Archivos .csv</text>
+  <line x1="1100" y1="484" x2="1305" y2="484" stroke="#999999" stroke-width="1" />
+  <text x="1202" y="508" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">usuarios.csv · cuentas.csv</text>
+  <text x="1202" y="528" text-anchor="middle" fill="#1e293b" font-family="monospace" font-size="11">transacciones.csv · prestamos.csv</text>
+
+  <!-- RELACIONES -->
+  <!-- View -> Swing -->
+  <line x1="182" y1="325" x2="182" y2="425" stroke="#444444" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="225" y="380" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">&lt;&lt;extends&gt;&gt;</text>
+
+  <!-- View -> Ctrl -->
+  <line x1="325" y1="310" x2="455" y2="355" stroke="#444444" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="382" y="318" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">invoca</text>
+  <text x="382" y="331" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">controladores</text>
+
+  <!-- View ..> Model -->
+  <path d="M 325 220 C 370 150, 520 80, 755 170" fill="none" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="530" y="108" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">&lt;&lt;consulta&gt;&gt;</text>
+
+  <!-- View ..> Data -->
+  <path d="M 325 325 C 370 480, 550 530, 755 510" fill="none" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="520" y="522" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">&lt;&lt;BancoContext / CsvRepositorio&gt;&gt;</text>
+
+  <!-- View ..> Lib -->
+  <path d="M 270 190 C 350 30, 960 20, 1140 130" fill="none" stroke="#444444" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="720" y="52" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">&lt;&lt;usa&gt;&gt;</text>
+
+  <!-- Ctrl -> Model -->
+  <line x1="680" y1="295" x2="755" y2="250" stroke="#444444" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="702" y="264" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">manipula</text>
+
+  <!-- Ctrl -> Data -->
+  <line x1="685" y1="440" x2="755" y2="475" stroke="#444444" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="732" y="448" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">usa</text>
+
+  <!-- Ctrl -> Lib -->
+  <line x1="720" y1="355" x2="1085" y2="225" stroke="#444444" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="935" y="330" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">&lt;&lt;import .jar&gt;&gt;</text>
+
+  <!-- Data -> Model -->
+  <line x1="877" y1="425" x2="877" y2="305" stroke="#444444" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="920" y="370" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">lee / escribe</text>
+
+  <!-- Data -> Csv -->
+  <line x1="1000" y1="497" x2="1085" y2="497" stroke="#444444" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="1042" y="486" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">lee /</text>
+  <text x="1042" y="497" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="11">escribe</text>
+</svg></div></div>
+    <div class="pane" id="p-secuencia"><div class="stage"><svg width="1420" height="980" viewBox="0 0 1420 980" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#334155" stroke-width="1.6" />
+    </marker>
+  </defs>
+
+  <rect width="100%" height="100%" fill="#ffffff" />
+  <text x="710" y="32" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="18" font-weight="bold">Diagrama de secuencia - "Aceptar Préstamo"</text>
+
+  <!-- Boxes de agrupacion -->
+  <rect x="135" y="52" width="140" height="890" rx="6" fill="#FDE3E3" stroke="#d49a9a" stroke-width="1.2" />
+  <text x="205" y="70" text-anchor="middle" fill="#5c1d1d" font-family="sans-serif" font-size="11" font-weight="bold">VISTA (SistemaBancario1)</text>
+
+  <rect x="295" y="52" width="170" height="890" rx="6" fill="#F1E4F7" stroke="#b99ac7" stroke-width="1.2" />
+  <text x="380" y="70" text-anchor="middle" fill="#3d1e4d" font-family="sans-serif" font-size="11" font-weight="bold">CONTROLADOR</text>
+
+  <rect x="485" y="52" width="190" height="890" rx="6" fill="#E3F2E1" stroke="#99bf94" stroke-width="1.2" />
+  <text x="580" y="70" text-anchor="middle" fill="#1e421b" font-family="sans-serif" font-size="11" font-weight="bold">LIBRERÍA (amortizacion-lib.jar)</text>
+
+  <rect x="695" y="52" width="230" height="890" rx="6" fill="#FFF3D6" stroke="#c9b179" stroke-width="1.2" />
+  <text x="810" y="70" text-anchor="middle" fill="#4f3b0d" font-family="sans-serif" font-size="11" font-weight="bold">MODELO</text>
+
+  <rect x="945" y="52" width="445" height="890" rx="6" fill="#E3EEFB" stroke="#93b0d4" stroke-width="1.2" />
+  <text x="1167" y="70" text-anchor="middle" fill="#173459" font-family="sans-serif" font-size="11" font-weight="bold">CAPA DE DATOS</text>
+
+  <!-- Actor Cliente -->
+  <circle cx="65" cy="92" r="10" fill="#ffffff" stroke="#334155" stroke-width="1.8" />
+  <line x1="65" y1="102" x2="65" y2="122" stroke="#334155" stroke-width="1.8" />
+  <line x1="50" y1="110" x2="80" y2="110" stroke="#334155" stroke-width="1.8" />
+  <line x1="65" y1="122" x2="53" y2="136" stroke="#334155" stroke-width="1.8" />
+  <line x1="65" y1="122" x2="77" y2="136" stroke="#334155" stroke-width="1.8" />
+  <text x="65" y="152" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Cliente</text>
+
+  <!-- Participantes superiores -->
+  <rect x="150" y="95" width="110" height="36" rx="5" fill="#ffffff" stroke="#444444" stroke-width="1.4" />
+  <text x="205" y="118" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Prestamos</text>
+
+  <rect x="308" y="95" width="144" height="36" rx="5" fill="#ffffff" stroke="#444444" stroke-width="1.4" />
+  <text x="380" y="118" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">PrestamoController</text>
+
+  <rect x="498" y="95" width="164" height="36" rx="5" fill="#ffffff" stroke="#444444" stroke-width="1.4" />
+  <text x="580" y="118" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">CalculadoraAmortizacion</text>
+
+  <rect x="710" y="95" width="84" height="36" rx="5" fill="#ffffff" stroke="#444444" stroke-width="1.4" />
+  <text x="752" y="118" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Cuenta</text>
+
+  <rect x="818" y="95" width="92" height="36" rx="5" fill="#ffffff" stroke="#444444" stroke-width="1.4" />
+  <text x="864" y="118" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">Prestamo</text>
+
+  <rect x="960" y="90" width="124" height="44" rx="5" fill="#ffffff" stroke="#444444" stroke-width="1.4" />
+  <text x="1022" y="110" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">BancoContext</text>
+  <text x="1022" y="125" text-anchor="middle" fill="#475569" font-family="monospace" font-size="10">&lt;&lt;Singleton&gt;&gt;</text>
+
+  <rect x="1108" y="95" width="118" height="36" rx="5" fill="#ffffff" stroke="#444444" stroke-width="1.4" />
+  <text x="1167" y="118" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12" font-weight="bold">CsvRepositorio</text>
+
+  <!-- Database archivos .csv -->
+  <path d="M 1272 96 C 1272 90, 1364 90, 1364 96 L 1364 128 C 1364 134, 1272 134, 1272 128 Z" fill="#ffffff" stroke="#444444" stroke-width="1.4" />
+  <path d="M 1272 96 C 1272 102, 1364 102, 1364 96" fill="none" stroke="#444444" stroke-width="1.4" />
+  <text x="1318" y="119" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="11" font-weight="bold">archivos .csv</text>
+
+  <!-- Lifelines -->
+  <line x1="65" y1="158" x2="65" y2="915" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5 5" />
+  <line x1="205" y1="131" x2="205" y2="915" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5 5" />
+  <line x1="380" y1="131" x2="380" y2="915" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5 5" />
+  <line x1="580" y1="131" x2="580" y2="915" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5 5" />
+  <line x1="752" y1="131" x2="752" y2="915" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5 5" />
+  <line x1="864" y1="131" x2="864" y2="915" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5 5" />
+  <line x1="1022" y1="134" x2="1022" y2="915" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5 5" />
+  <line x1="1167" y1="131" x2="1167" y2="915" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5 5" />
+  <line x1="1318" y1="134" x2="1318" y2="915" stroke="#64748b" stroke-width="1.3" stroke-dasharray="5 5" />
+
+  <!-- Activation bars -->
+  <rect x="200" y="185" width="10" height="700" fill="#ffffff" stroke="#334155" stroke-width="1.2" />
+  <rect x="375" y="220" width="10" height="645" fill="#ffffff" stroke="#334155" stroke-width="1.2" />
+
+  <!-- Step 1 -->
+  <line x1="65" y1="185" x2="200" y2="185" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="72" y="168" fill="#0f172a" font-family="sans-serif" font-size="11"><tspan font-weight="bold">1</tspan> ingresa monto y plazo (meses)</text>
+  <text x="72" y="180" fill="#0f172a" font-family="sans-serif" font-size="11">y presiona "Aceptar Préstamo"</text>
+
+  <!-- Step 2 -->
+  <line x1="210" y1="220" x2="375" y2="220" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="216" y="214" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">2</tspan> aceptarPrestamo(monto, meses)</text>
+
+  <!-- ALT / ELSE frame -->
+  <rect x="30" y="242" width="1365" height="655" fill="none" stroke="#475569" stroke-width="1.4" />
+  <polygon points="30,242 82,242 82,256 72,264 30,264" fill="#e2e8f0" stroke="#475569" stroke-width="1.4" />
+  <text x="44" y="257" fill="#0f172a" font-family="sans-serif" font-size="11" font-weight="bold">alt</text>
+  <text x="92" y="257" fill="#0f172a" font-family="monospace" font-size="11" font-weight="bold">[monto &lt;= 0 o meses &lt;= 0]</text>
+
+  <!-- Step 3 -->
+  <line x1="375" y1="286" x2="210" y2="286" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="218" y="300" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">3</tspan> IllegalArgumentException</text>
+
+  <!-- Step 4 -->
+  <line x1="200" y1="322" x2="65" y2="322" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="72" y="336" fill="#0f172a" font-family="sans-serif" font-size="11"><tspan font-weight="bold">4</tspan> muestra mensaje de error</text>
+
+  <!-- ELSE divider -->
+  <line x1="30" y1="354" x2="1395" y2="354" stroke="#475569" stroke-width="1.3" stroke-dasharray="6 4" />
+  <text x="42" y="370" fill="#0f172a" font-family="monospace" font-size="11" font-weight="bold">[datos válidos]</text>
+
+  <!-- Steps 5-10 BancoContext -->
+  <line x1="385" y1="392" x2="1022" y2="392" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="395" y="386" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">5</tspan> getInstance()</text>
+
+  <line x1="1022" y1="414" x2="385" y2="414" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="395" y="427" fill="#0f172a" font-family="sans-serif" font-size="11"><tspan font-weight="bold">6</tspan> instancia única</text>
+
+  <line x1="385" y1="450" x2="1022" y2="450" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="395" y="444" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">7</tspan> getUsuarioActual()</text>
+
+  <line x1="1022" y1="472" x2="385" y2="472" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="395" y="485" fill="#0f172a" font-family="sans-serif" font-size="11"><tspan font-weight="bold">8</tspan> cliente</text>
+
+  <line x1="385" y1="508" x2="1022" y2="508" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="395" y="502" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">9</tspan> getCuentaDe(idCliente)</text>
+
+  <line x1="1022" y1="530" x2="385" y2="530" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="395" y="543" fill="#0f172a" font-family="sans-serif" font-size="11"><tspan font-weight="bold">10</tspan> cuenta</text>
+
+  <!-- Steps 11-12 CalculadoraAmortizacion -->
+  <rect x="575" y="566" width="10" height="32" fill="#ffffff" stroke="#334155" stroke-width="1.2" />
+  <line x1="385" y1="566" x2="575" y2="566" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="395" y="560" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">11</tspan> generarTabla(monto, TASA_ANUAL, meses)</text>
+
+  <line x1="575" y1="598" x2="385" y2="598" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="395" y="611" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">12</tspan> List&lt;CuotaAmortizacion&gt;</text>
+
+  <!-- Step 13 new Prestamo -->
+  <line x1="385" y1="642" x2="864" y2="642" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="395" y="630" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">13</tspan> new Prestamo(id, idCliente, idCuenta, monto, TASA_ANUAL, meses)</text>
+
+  <!-- Steps 14-15 Cuenta + Note -->
+  <rect x="747" y="674" width="10" height="44" fill="#ffffff" stroke="#334155" stroke-width="1.2" />
+  <line x1="385" y1="674" x2="747" y2="674" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="395" y="668" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">14</tspan> acreditarPrestamo(monto)</text>
+
+  <rect x="765" y="664" width="195" height="46" rx="4" fill="#FFFBE6" stroke="#BBA84A" stroke-width="1.2" />
+  <text x="773" y="678" fill="#332b00" font-family="sans-serif" font-size="10">suma el monto al saldo</text>
+  <text x="773" y="691" fill="#332b00" font-family="sans-serif" font-size="10">y registra Transaccion</text>
+  <text x="773" y="704" fill="#332b00" font-family="monospace" font-size="10">DESEMBOLSO_PRESTAMO</text>
+
+  <line x1="747" y1="718" x2="385" y2="718" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="395" y="731" fill="#0f172a" font-family="sans-serif" font-size="11"><tspan font-weight="bold">15</tspan> saldo actualizado</text>
+
+  <!-- Step 16 agregarPrestamo -->
+  <line x1="385" y1="756" x2="1022" y2="756" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="395" y="750" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">16</tspan> agregarPrestamo(prestamo)</text>
+
+  <!-- Steps 17-20 CsvRepositorio -->
+  <rect x="1162" y="784" width="10" height="54" fill="#ffffff" stroke="#334155" stroke-width="1.2" />
+  <line x1="385" y1="784" x2="1162" y2="784" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="395" y="778" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">17</tspan> guardar()</text>
+
+  <line x1="1172" y1="804" x2="1318" y2="804" stroke="#334155" stroke-width="1.4" marker-end="url(#arrow-solid)" />
+  <text x="1178" y="794" fill="#0f172a" font-family="sans-serif" font-size="10"><tspan font-weight="bold">18</tspan> escribe usuarios, cuentas,</text>
+  <text x="1178" y="803" fill="#0f172a" font-family="sans-serif" font-size="10">transacciones y prestamos.csv</text>
+
+  <line x1="1318" y1="822" x2="1172" y2="822" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="1225" y="833" fill="#0f172a" font-family="sans-serif" font-size="10"><tspan font-weight="bold">19</tspan> ok</text>
+
+  <line x1="1162" y1="838" x2="385" y2="838" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="395" y="850" fill="#0f172a" font-family="monospace" font-size="11"><tspan font-weight="bold">20</tspan> true (guardado)</text>
+
+  <!-- Steps 21-22 Final return -->
+  <line x1="375" y1="865" x2="210" y2="865" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="218" y="878" fill="#0f172a" font-family="monospace" font-size="10"><tspan font-weight="bold">21</tspan> List&lt;CuotaAmortizacion&gt; + nuevo saldo</text>
+
+  <line x1="200" y1="885" x2="65" y2="885" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrow-open)" />
+  <text x="72" y="896" fill="#0f172a" font-family="sans-serif" font-size="10"><tspan font-weight="bold">22</tspan> muestra confirmación, tabla y saldo</text>
+</svg></div></div>
+  </main>
+
+  <footer>
+    <span>SVGs alineados con diagrama-clases.puml, diagrama-paquetes.puml y diagrama-secuencia.puml</span>
+    <span id="pane-info">Diagrama de Clases</span>
+  </footer>
+
+  <script>
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panes = document.querySelectorAll('.pane');
+    const canvas = document.getElementById('canvas');
+    const zoomLabel = document.getElementById('zoom-label');
+    const paneInfo = document.getElementById('pane-info');
+
+    let activePane = 'p-clases';
+    const state = {
+      'p-clases': { scale: 0.52, x: 0, y: 0 },
+      'p-paquetes': { scale: 0.85, x: 0, y: 0 },
+      'p-secuencia': { scale: 0.78, x: 0, y: 0 }
+    };
+    const defaults = {
+      'p-clases': { scale: 0.52, x: 0, y: 0 },
+      'p-paquetes': { scale: 0.85, x: 0, y: 0 },
+      'p-secuencia': { scale: 0.78, x: 0, y: 0 }
+    };
+
+    function render() {
+      const stage = document.querySelector(`#${activePane} .stage`);
+      const s = state[activePane];
+      stage.style.transform = `translate(${s.x}px, ${s.y}px) scale(${s.scale})`;
+      zoomLabel.textContent = `${Math.round(s.scale * 100)}%`;
+    }
+
+    tabs.forEach(btn => btn.addEventListener('click', () => {
+      activePane = btn.dataset.target;
+      tabs.forEach(t => t.classList.toggle('active', t === btn));
+      panes.forEach(p => p.classList.toggle('active', p.id === activePane));
+      paneInfo.textContent = btn.textContent;
+      render();
+    }));
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      state[activePane].scale = Math.min(3, +(state[activePane].scale + 0.1).toFixed(2));
+      render();
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      state[activePane].scale = Math.max(0.2, +(state[activePane].scale - 0.1).toFixed(2));
+      render();
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      state[activePane] = { ...defaults[activePane] };
+      render();
+    });
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      document.body.classList.toggle('light');
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const d = e.deltaY < 0 ? 0.08 : -0.08;
+      state[activePane].scale = Math.min(3, Math.max(0.2, +(state[activePane].scale + d).toFixed(2)));
+      render();
+    }, { passive: false });
+
+    let drag = false, sx = 0, sy = 0;
+    canvas.addEventListener('mousedown', e => {
+      if (e.target.closest('button')) return;
+      drag = true;
+      canvas.classList.add('dragging');
+      sx = e.clientX - state[activePane].x;
+      sy = e.clientY - state[activePane].y;
+    });
+    window.addEventListener('mousemove', e => {
+      if (!drag) return;
+      state[activePane].x = e.clientX - sx;
+      state[activePane].y = e.clientY - sy;
+      render();
+    });
+    window.addEventListener('mouseup', () => {
+      drag = false;
+      canvas.classList.remove('dragging');
+    });
+
+    render();
+  </script>
+</body>
+</html>

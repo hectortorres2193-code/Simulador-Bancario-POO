@@ -44,9 +44,14 @@ public class SecionIniciada extends javax.swing.JFrame {
         setExtendedState(SecionIniciada.MAXIMIZED_BOTH); 
         this.setResizable(false); // no se puede hacer chiquita ni agrandar
         this.setDefaultCloseOperation(SecionIniciada.DO_NOTHING_ON_CLOSE); // no se puede cerrar con la X
-        // Muestra los últimos movimientos usando solo métodos que ya existen en BancoContext y Transaccion
-        var transacciones = BancoContext.getInstance().getCuentas().get(0).getTransacciones();
-
+        // Muestra los últimos movimientos del usuario en sesión
+        var usuarioActual = BancoContext.getInstance().getUsuarioActual();
+        var cuentaActual = (usuarioActual != null)
+                ? BancoContext.getInstance().getCuentaDe(usuarioActual.getId())
+                : null;
+        java.util.List<com.banco.app.model.Transaccion> transacciones = (cuentaActual != null)
+                ? cuentaActual.getTransacciones()
+                : java.util.Collections.emptyList();
         //  Si no hay movimientos, avisa que no hay nada todavía
         if (transacciones.isEmpty()) {
            jlMov.setText("Sin movimientos todavía");
